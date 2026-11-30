@@ -9,8 +9,10 @@
             <span class="view-badge">Target 100% Bulanan</span>
           </div>
           <p class="section-desc">
-            Pantau dan evaluasi capaian target 100% setiap member, dihitung dari
-            rata-rata progress card inisiatif yang dimiliki.
+            Pantau capaian target 100% setiap member. Capaian dihitung dari
+            rata-rata progress tiap jenis card (Inisiatif, Task, dan Task Lintas
+            Departemen) yang digabung dengan bobot sama. Jenis yang belum punya
+            card tidak ikut dihitung.
           </p>
 
           <!-- Scope Notice Badge -->
@@ -220,7 +222,8 @@
                 <strong>{{ m.totalAssignedTasks }}</strong> Card ({{
                   m.totalInitiativesCount || 0
                 }}
-                Inisiatif, {{ m.totalTasksCount || 0 }} Task)
+                Inisiatif, {{ m.totalTasksCount || 0 }} Task,
+                {{ m.totalCrossDeptCount || 0 }} Lintas Dept)
               </div>
               <button class="detail-toggle-btn" @click="toggleExpand(m.userId)">
                 {{
@@ -237,24 +240,32 @@
               class="expanded-tasks-list"
             >
               <div
-                class="breakdown-summary mb-3"
-                style="
-                  display: flex;
-                  gap: 12px;
-                  font-size: 11px;
-                  background: var(--bg-page);
-                  padding: 8px 12px;
-                  border-radius: 6px;
-                  border: 1px solid var(--card-border);
-                "
+                v-if="m.typeBreakdown && !m.legacySnapshot"
+                class="type-breakdown"
               >
-                <span
-                  >Inisiatif:
-                  <strong>{{ m.initiativeAchievementPct || 0 }}%</strong></span
+                <div
+                  v-for="t in cardTypeOrder"
+                  :key="t.key"
+                  class="type-breakdown-row"
+                  :class="{ 'is-empty': m.typeBreakdown[t.key]?.count === 0 }"
                 >
-                <span
-                  >Task: <strong>{{ m.taskAchievementPct || 0 }}%</strong></span
-                >
+                  <span class="type-breakdown-label">{{ t.label }}</span>
+                  <span class="type-breakdown-meta">
+                    {{ m.typeBreakdown[t.key]?.count ?? 0 }} card · bobot
+                    {{ m.typeBreakdown[t.key]?.weight ?? 1 }}
+                  </span>
+                  <strong class="type-breakdown-pct">
+                    {{
+                      m.typeBreakdown[t.key]?.avgPct != null
+                        ? m.typeBreakdown[t.key].avgPct + "%"
+                        : "–"
+                    }}
+                  </strong>
+                </div>
+              </div>
+              <div v-else-if="m.legacySnapshot" class="type-breakdown-note">
+                Rincian per jenis card tidak tersedia untuk sprint yang ditutup
+                sebelum fitur ini.
               </div>
               <h5 class="tasks-list-title">Daftar Card Pekerjaan & Capaian:</h5>
               <div v-if="m.initiatives?.length === 0" class="no-tasks">
@@ -278,13 +289,9 @@
                     <div>
                       <span
                         class="task-type-pill"
-                        :style="
-                          ini.type === 'TASK'
-                            ? 'background: #e0f2fe; color: #0369a1; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; border: 1px solid #bae6fd;'
-                            : 'background: var(--bg-page); color: #475569; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; border: 1px solid #cbd5e1;'
-                        "
+                        :class="cardTypePillClass(ini)"
                       >
-                        {{ ini.type === "TASK" ? "TASK" : "INISIATIF" }}
+                        {{ cardTypePillLabel(ini) }}
                       </span>
                     </div>
                     <span class="task-title">{{ ini.title }}</span>
@@ -375,6 +382,30 @@ const isSnapshotArchive = ref(false);
 function onSprintChange() {
   selectedSprintMonth.value = "";
   fetchMemberProgress();
+}
+
+// Jenis card untuk rincian dan badge. Data lama (tanpa cardType) jatuh ke `type`.
+const cardTypeOrder = [
+  { key: "INITIATIVE", label: "Inisiatif" },
+  { key: "TASK", label: "Task Pribadi/Assign" },
+  { key: "CROSS_DEPT", label: "Lintas Departemen" },
+] as const;
+
+function getCardType(item: any): "INITIATIVE" | "TASK" | "CROSS_DEPT" {
+  if (item?.cardType) return item.cardType;
+  return item?.type === "TASK" ? "TASK" : "INITIATIVE";
+}
+
+function cardTypePillLabel(item: any) {
+  const t = getCardType(item);
+  if (t === "CROSS_DEPT") return "LINTAS DEPT";
+  return t === "TASK" ? "TASK" : "INISIATIF";
+}
+
+function cardTypePillClass(item: any) {
+  const t = getCardType(item);
+  if (t === "CROSS_DEPT") return "pill-cross";
+  return t === "TASK" ? "pill-task" : "pill-initiative";
 }
 
 function formatSprintLabel(sprint: string | null | undefined) {
@@ -897,6 +928,79 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.type-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 11px;
+  background: var(--bg-page);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+}
+
+.type-breakdown-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-body, #5e718d);
+}
+
+.type-breakdown-row.is-empty {
+  color: #8897ae;
+}
+
+.type-breakdown-label {
+  flex: 1;
+  font-weight: 600;
+}
+
+.type-breakdown-meta {
+  color: #8897ae;
+}
+
+.type-breakdown-pct {
+  min-width: 40px;
+  text-align: right;
+}
+
+.type-breakdown-note {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 11px;
+  color: #8897ae;
+  background: var(--bg-page);
+  border: 1px dashed var(--card-border);
+  border-radius: 6px;
+}
+
+.task-type-pill {
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.pill-initiative {
+  color: #475569;
+  background: var(--bg-page);
+  border-color: #cbd5e1;
+}
+
+.pill-task {
+  color: #0369a1;
+  background: #e0f2fe;
+  border-color: #bae6fd;
+}
+
+.pill-cross {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fde68a;
 }
 
 .task-detail-item {

@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { logAudit } from "../utils/auditLogger";
 
 import { calculateProgressPercent, calculateAutoStatus } from "../utils/progress";
+import { classifyTask, computeMemberScore } from "../utils/memberScore";
 
 const prisma = new PrismaClient();
 
@@ -395,20 +396,22 @@ export async function closeAndRolloverSprint(
       },
     });
 
-    let iniWeightedSum = 0;
-    let iniTotalWeight = 0;
-    userInitiatives.forEach((init) => {
+    const iniItems = userInitiatives.map((init) => {
       const val = init.achievedValue ?? init.currentValue ?? 0;
       let pct = calculateProgressPercent(val, init.targetValue, init.targetType);
       if (init.kanbanStatus === "DONE" && pct < 100) pct = 100;
       pct = Math.min(100, Math.max(0, Math.round(pct * 10) / 10));
-      iniWeightedSum += pct * 2;
-      iniTotalWeight += 2;
+      return {
+        id: init.id,
+        title: init.title,
+        status: init.kanbanStatus,
+        type: "INITIATIVE",
+        cardType: "INITIATIVE" as const,
+        progressPct: pct,
+      };
     });
 
-    let taskWeightedSum = 0;
-    let taskTotalWeight = 0;
-    userTasks.forEach((t) => {
+    const taskItems = userTasks.map((t) => {
       const target = t.targetValue || 0;
       const baseline = t.baselineValue || 0;
       let pct = 0;
@@ -422,12 +425,22 @@ export async function closeAndRolloverSprint(
         pct = calculateProgressPercent(t.currentValue, target, t.targetType, baseline);
       }
       pct = Math.min(100, Math.max(0, Math.round(pct * 10) / 10));
-      taskWeightedSum += pct * 1;
-      taskTotalWeight += 1;
+      return {
+        id: t.id,
+        title: t.title,
+        target: t.targetValue,
+        current: t.currentValue,
+        baseline: t.baselineValue,
+        status: t.kanbanStatus || t.status,
+        type: "TASK",
+        cardType: classifyTask(t),
+        isCrossDept: t.isCrossDept || false,
+        progressPct: pct,
+      };
     });
 
-    const totalWeight = iniTotalWeight + taskTotalWeight;
-    const totalScore = totalWeight > 0 ? Math.round(((iniWeightedSum + taskWeightedSum) / totalWeight) * 10) / 10 : 0;
+    const score = computeMemberScore([...iniItems, ...taskItems]);
+    const totalScore = score.achievementPct;
     const completedTasks = userTasks.filter(
       (t) =>
         t.status === "DONE" ||
@@ -437,9 +450,11 @@ export async function closeAndRolloverSprint(
     ).length;
 
     const detailsJson = {
+      version: 2,
       initiativeCount: userInitiatives.length,
-      initiatives: userInitiatives.map((i) => ({ id: i.id, title: i.title, status: i.kanbanStatus })),
-      tasks: userTasks.map((t) => ({ id: t.id, title: t.title, target: t.targetValue, current: t.currentValue, baseline: t.baselineValue })),
+      initiatives: iniItems,
+      tasks: taskItems,
+      breakdown: score.breakdown,
     };
 
     memberSnapshots.push({

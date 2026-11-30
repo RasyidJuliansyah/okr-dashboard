@@ -10,6 +10,7 @@ import {
 import { cascadeMonthlyKrToAnnual } from "./keyresult.controller";
 import { logAudit } from "../utils/auditLogger";
 import { calculateProgressPercent, calculateAutoStatus } from "../utils/progress";
+import { CARD_TYPE_WEIGHTS, classifyTask, computeMemberScore } from "../utils/memberScore";
 import { isCeoUser, isCLevelUser } from "./auth.controller";
 
 const prisma = new PrismaClient();
@@ -365,23 +366,31 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
 
         const members = snapshots
           .filter((s) => s.user && s.user.isActive !== false)
-          .map((s) => ({
-            userId: s.user.id,
-            userName: s.user.name,
-            role: s.user.role,
-            position: s.user.position || s.user.role,
-            department: s.user.department || "",
-            teamName: s.user.team?.name || "",
-            isActive: s.user.isActive,
-            achievementPct: s.totalScore,
-            initiativeAchievementPct: s.totalScore,
-            taskAchievementPct: s.totalScore,
-            totalAssignedTasks: s.taskCount,
-            totalInitiativesCount: (s.detailsJson as any)?.initiativeCount || 0,
-            totalTasksCount: s.taskCount,
-            initiatives: ((s.detailsJson as any)?.initiatives || []).concat((s.detailsJson as any)?.tasks || []),
-            isSnapshot: true,
-          }));
+          .map((s) => {
+            const d = (s.detailsJson as any) || {};
+            const isV2 = d.version === 2 && !!d.breakdown;
+            return {
+              userId: s.user.id,
+              userName: s.user.name,
+              role: s.user.role,
+              position: s.user.position || s.user.role,
+              department: s.user.department || "",
+              teamName: s.user.team?.name || "",
+              isActive: s.user.isActive,
+              achievementPct: s.totalScore,
+              initiativeAchievementPct: isV2 ? d.breakdown.INITIATIVE.avgPct ?? 0 : s.totalScore,
+              taskAchievementPct: isV2 ? d.breakdown.TASK.avgPct ?? 0 : s.totalScore,
+              crossDeptAchievementPct: isV2 ? d.breakdown.CROSS_DEPT.avgPct ?? 0 : 0,
+              typeBreakdown: isV2 ? d.breakdown : null,
+              totalAssignedTasks: s.taskCount,
+              totalInitiativesCount: d.initiativeCount || 0,
+              totalTasksCount: isV2 ? d.breakdown.TASK.count : s.taskCount,
+              totalCrossDeptCount: isV2 ? d.breakdown.CROSS_DEPT.count : 0,
+              initiatives: (d.initiatives || []).concat(d.tasks || []),
+              isSnapshot: true,
+              legacySnapshot: !isV2,
+            };
+          });
 
         return res.status(200).json({
           role,
@@ -390,6 +399,7 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
           sprintId: targetSprint.id,
           availableSprintMonths: allSprints.map((sp) => sp.name),
           availableSprints: allSprints,
+          cardTypeWeights: CARD_TYPE_WEIGHTS,
           members,
         });
       }
@@ -549,10 +559,7 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
           return sprintMonth ? taskSprint === sprintMonth : true;
         });
 
-        // Process Initiatives (Bobot = 2)
-        let iniWeightedSum = 0;
-        let iniTotalWeight = 0;
-
+        // Process Initiatives
         const processedInitiatives = filteredInitiatives.map((init) => {
           let progressPct: number;
           const val =
@@ -569,16 +576,13 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
 
           progressPct = Math.min(100, Math.max(0, progressPct));
           const roundedPct = Math.round(progressPct * 10) / 10;
-          const weightFactor = 2; // Inisiatif bobot = 2
-
-          iniWeightedSum += roundedPct * weightFactor;
-          iniTotalWeight += weightFactor;
 
           return {
             id: init.id,
             title: init.title,
             type: "INITIATIVE",
-            weightFactor,
+            cardType: "INITIATIVE" as const,
+            weightFactor: CARD_TYPE_WEIGHTS.INITIATIVE,
             sprintMonth: init.sprintMonth,
             kanbanStatus: init.kanbanStatus,
             progressPct: roundedPct,
@@ -586,11 +590,9 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
           };
         });
 
-        // Process Tasks (Bobot = 1)
-        let taskWeightedSum = 0;
-        let taskTotalWeight = 0;
-
+        // Process Tasks (personal/assign dan lintas dept dipisah lewat cardType)
         const processedTasks = filteredTasks.map((t) => {
+          const cardType = classifyTask(t);
           let progressPct: number;
           const targetVal = t.targetValue || 0;
           const baselineVal = t.baselineValue || 0;
@@ -609,16 +611,13 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
 
           progressPct = Math.min(100, Math.max(0, progressPct));
           const roundedPct = Math.round(progressPct * 10) / 10;
-          const weightFactor = 1; // Task bobot = 1
-
-          taskWeightedSum += roundedPct * weightFactor;
-          taskTotalWeight += weightFactor;
 
           return {
             id: t.id,
             title: t.title,
             type: "TASK",
-            weightFactor,
+            cardType,
+            weightFactor: CARD_TYPE_WEIGHTS[cardType],
             sprintMonth: t.sprintMonth || t.initiative?.sprintMonth,
             sprintId: t.sprintId,
             baselineValue: t.baselineValue,
@@ -640,23 +639,8 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
 
         const allItems = [...processedInitiatives, ...processedTasks];
 
-        const totalWeightFactor = iniTotalWeight + taskTotalWeight;
-        const totalWeightedSum = iniWeightedSum + taskWeightedSum;
-
-        const achievementPct =
-          totalWeightFactor > 0
-            ? Math.round((totalWeightedSum / totalWeightFactor) * 10) / 10
-            : 0;
-
-        const iniAvg =
-          iniTotalWeight > 0
-            ? Math.round((iniWeightedSum / iniTotalWeight) * 10) / 10
-            : 0;
-
-        const taskAvg =
-          taskTotalWeight > 0
-            ? Math.round((taskWeightedSum / taskTotalWeight) * 10) / 10
-            : 0;
+        const score = computeMemberScore(allItems);
+        const { INITIATIVE: ini, TASK: task, CROSS_DEPT: cross } = score.breakdown;
 
         return {
           userId: user.id,
@@ -666,12 +650,15 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
           department: user.department || "",
           teamName: user.team?.name || "",
           isActive: user.isActive,
-          achievementPct,
-          initiativeAchievementPct: iniAvg,
-          taskAchievementPct: taskAvg,
+          achievementPct: score.achievementPct,
+          initiativeAchievementPct: ini.avgPct ?? 0,
+          taskAchievementPct: task.avgPct ?? 0, // tanpa lintas dept
+          crossDeptAchievementPct: cross.avgPct ?? 0,
+          typeBreakdown: score.breakdown,
           totalAssignedTasks: allItems.length,
-          totalInitiativesCount: processedInitiatives.length,
-          totalTasksCount: processedTasks.length,
+          totalInitiativesCount: ini.count,
+          totalTasksCount: task.count, // tanpa lintas dept
+          totalCrossDeptCount: cross.count,
           initiatives: allItems,
         };
       }),
@@ -689,6 +676,7 @@ export async function getMemberProgress(req: AuthRequest, res: Response) {
       sprintId: sprintId || targetSprint?.id || null,
       availableSprintMonths: Array.from(new Set([...Array.from(allSprintMonths), ...allSprints.map((s) => s.name)])).sort().reverse(),
       availableSprints: allSprints,
+      cardTypeWeights: CARD_TYPE_WEIGHTS,
       members: memberProgressList,
     });
   } catch (error) {
