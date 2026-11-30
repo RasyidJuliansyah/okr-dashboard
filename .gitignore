@@ -15,3 +15,6 @@ backend/scripts/seed_demo_realtime.ts
 backend/src/tests/test_cboard_*
 backend/migrations_c_level.sql
 
+
+# macOS
+.DS_Store
