@@ -4683,13 +4683,13 @@ export async function getPendingInitiativeUpdates(
 
       const leaderTaskOrConditions: any[] = [];
 
-      // 1. Internal tasks from Leader's teams submitted by team members
-      if (leadingTeamIds.length > 0 && teamMemberIds.length > 0) {
+      // 1. Internal tasks submitted by the Leader's team members.
+      // Scope-nya pengirim (anggota tim Leader), bukan tim pemilik inisiatif:
+      // anggota bisa mengerjakan task di inisiatif tim lain (penugasan lintas tim),
+      // dan approval tetap ke Leader tim si pengirim (lihat getTaskApprovalRecipientId).
+      if (teamMemberIds.length > 0) {
         leaderTaskOrConditions.push({
-          task: {
-            NOT: { isCrossDept: true },
-            initiative: { teamId: { in: leadingTeamIds } },
-          },
+          task: { NOT: { isCrossDept: true } },
           submittedBy: { in: teamMemberIds },
         });
       }
