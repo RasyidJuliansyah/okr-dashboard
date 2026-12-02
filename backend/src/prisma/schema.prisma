@@ -339,6 +339,7 @@ model Department {
   cLevel    User?    @relation("DepartmentCLevel", fields: [cLevelId], references: [id], map: "Department_cLevelId_fkey")
   teams     Team[]   @relation("TeamDepartment")
   users     User[]   @relation("UserDepartment")
+  kpis      Kpi[]    @relation("KpiDepartment")
   retroBoards RetroBoard[]
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -404,7 +405,8 @@ model Kpi {
   id             String          @id @default(uuid())
   name           String
   description    String?         @db.Text
-  department     String?
+  departmentId   String?         @map("department_id") // NULL = KPI berlaku untuk semua departemen
+  departmentRel  Department?     @relation("KpiDepartment", fields: [departmentId], references: [id], onDelete: SetNull, map: "Kpi_departmentId_fkey")
   bscPerspective String          @map("bsc_perspective")
   unit           String
   defaultTarget  Float?          @map("default_target")
@@ -416,7 +418,7 @@ model Kpi {
   updatedAt      DateTime        @updatedAt @map("updated_at")
 
   @@index([bscPerspective], map: "Kpi_bscPerspective_idx")
-  @@index([department], map: "Kpi_department_idx")
+  @@index([departmentId], map: "Kpi_departmentId_idx")
   @@map("kpi")
 }
 

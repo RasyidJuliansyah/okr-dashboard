@@ -3,6 +3,7 @@ import { logAudit } from "../utils/auditLogger";
 
 import { calculateProgressPercent, calculateAutoStatus } from "../utils/progress";
 import { classifyTask, computeMemberScore } from "../utils/memberScore";
+import { kpiDepartmentInclude, toKpiDto } from "../utils/kpiDepartment";
 
 const prisma = new PrismaClient();
 
@@ -881,7 +882,7 @@ export async function getSprintReportData(
         },
       },
       kpis: {
-        include: { kpi: true },
+        include: { kpi: { include: kpiDepartmentInclude } },
       },
     },
     orderBy: { createdAt: "asc" },
@@ -1016,7 +1017,7 @@ export async function getSprintReportData(
         },
       },
       kpis: {
-        include: { kpi: true },
+        include: { kpi: { include: kpiDepartmentInclude } },
       },
     },
     orderBy: { createdAt: "asc" },
@@ -1292,7 +1293,7 @@ export async function getSprintReportData(
         name: ik.kpi.name,
         unit: ik.kpi.unit,
         bscPerspective: ik.kpi.bscPerspective,
-        department: ik.kpi.department || null,
+        department: toKpiDto(ik.kpi).department,
         sprintTarget: 0,
         sprintCurrent: 0,
         linkedTasksCount: 0,
@@ -1314,7 +1315,7 @@ export async function getSprintReportData(
         name: tk.kpi.name,
         unit: tk.kpi.unit,
         bscPerspective: tk.kpi.bscPerspective,
-        department: tk.kpi.department || null,
+        department: toKpiDto(tk.kpi).department,
         sprintTarget: 0,
         sprintCurrent: 0,
         linkedTasksCount: 0,
@@ -1328,9 +1329,12 @@ export async function getSprintReportData(
   });
 
   if (targetDeptValue) {
-    const deptKpis = await prisma.kpi.findMany({
-      where: { isActive: true },
-    });
+    const deptKpis = (
+      await prisma.kpi.findMany({
+        where: { isActive: true },
+        include: kpiDepartmentInclude,
+      })
+    ).map(toKpiDto);
     deptKpis
       .filter((k) => matchesDepartment(k.department, targetDeptValue))
       .forEach((k) => {
@@ -1340,7 +1344,7 @@ export async function getSprintReportData(
             name: k.name,
             unit: k.unit,
             bscPerspective: k.bscPerspective,
-            department: k.department || null,
+            department: k.department,
             sprintTarget: k.defaultTarget || 0,
             sprintCurrent: 0,
             linkedTasksCount: 0,

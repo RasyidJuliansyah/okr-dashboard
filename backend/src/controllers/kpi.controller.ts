@@ -2,6 +2,12 @@ import { Response } from "express";
 import { PrismaClient } from "@prisma/client";
 import { AuthRequest } from "../middleware/auth.middleware";
 import { logAudit } from "../utils/auditLogger";
+import {
+  KpiDepartmentError,
+  kpiDepartmentInclude,
+  resolveKpiDepartmentId,
+  toKpiDto,
+} from "../utils/kpiDepartment";
 
 const prisma = new PrismaClient();
 
@@ -23,11 +29,10 @@ export async function getAllKpis(req: AuthRequest, res: Response) {
     };
 
     if (department && typeof department === "string" && department !== "ALL") {
+      // KPI milik departemen itu, ditambah KPI lintas departemen (department_id NULL)
       where.OR = [
-        { department: department },
-        { department: "ALL" },
-        { department: null },
-        { department: "" },
+        { departmentRel: { is: { value: department.toUpperCase() } } },
+        { departmentId: null },
       ];
     }
 
@@ -43,10 +48,11 @@ export async function getAllKpis(req: AuthRequest, res: Response) {
 
     const kpis = await prisma.kpi.findMany({
       where,
+      include: kpiDepartmentInclude,
       orderBy: { name: "asc" },
     });
 
-    return res.status(200).json(kpis);
+    return res.status(200).json(kpis.map(toKpiDto));
   } catch (error) {
     console.error("Get KPIs error:", error);
     return res.status(500).json({ message: "Internal server error" });
@@ -79,11 +85,13 @@ export async function createKpi(req: AuthRequest, res: Response) {
       });
     }
 
+    const departmentId = await resolveKpiDepartmentId(prisma, department);
+
     const newKpi = await prisma.kpi.create({
       data: {
         name,
         description: description || null,
-        department: department ? department.toUpperCase() : "ALL",
+        departmentId,
         bscPerspective: bscPerspective.toUpperCase(),
         unit,
         defaultTarget:
@@ -91,10 +99,14 @@ export async function createKpi(req: AuthRequest, res: Response) {
             ? parseFloat(defaultTarget)
             : null,
       },
+      include: kpiDepartmentInclude,
     });
 
-    return res.status(201).json(newKpi);
+    return res.status(201).json(toKpiDto(newKpi));
   } catch (error) {
+    if (error instanceof KpiDepartmentError) {
+      return res.status(400).json({ message: error.message });
+    }
     console.error("Create KPI error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
@@ -128,14 +140,18 @@ export async function updateKpi(req: AuthRequest, res: Response) {
       });
     }
 
+    const departmentId =
+      department !== undefined
+        ? await resolveKpiDepartmentId(prisma, department)
+        : undefined;
+
     const updated = await prisma.kpi.update({
       where: { id },
+      include: kpiDepartmentInclude,
       data: {
         ...(name !== undefined && { name }),
         ...(description !== undefined && { description: description || null }),
-        ...(department !== undefined && {
-          department: department ? department.toUpperCase() : "ALL",
-        }),
+        ...(departmentId !== undefined && { departmentId }),
         ...(bscPerspective !== undefined && {
           bscPerspective: bscPerspective.toUpperCase(),
         }),
@@ -148,8 +164,11 @@ export async function updateKpi(req: AuthRequest, res: Response) {
       },
     });
 
-    return res.status(200).json(updated);
+    return res.status(200).json(toKpiDto(updated));
   } catch (error) {
+    if (error instanceof KpiDepartmentError) {
+      return res.status(400).json({ message: error.message });
+    }
     console.error("Update KPI error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
@@ -228,13 +247,22 @@ export async function bulkUploadKpis(req: AuthRequest, res: Response) {
         continue;
       }
 
-      const deptVal = item.department ? item.department.toUpperCase() : "ALL";
+      let deptId: string | null;
+      try {
+        deptId = await resolveKpiDepartmentId(prisma, item.department);
+      } catch (err) {
+        if (err instanceof KpiDepartmentError) {
+          results.errors.push({ row: rowNum, name: item.name, reason: err.message });
+          continue;
+        }
+        throw err;
+      }
 
       try {
         const existing = await prisma.kpi.findFirst({
           where: {
             name: item.name,
-            department: deptVal,
+            departmentId: deptId,
           },
         });
 
@@ -257,7 +285,7 @@ export async function bulkUploadKpis(req: AuthRequest, res: Response) {
             data: {
               name: item.name,
               description: item.description || null,
-              department: deptVal,
+              departmentId: deptId,
               bscPerspective: bscUpper,
               unit: item.unit,
               defaultTarget: item.defaultTarget

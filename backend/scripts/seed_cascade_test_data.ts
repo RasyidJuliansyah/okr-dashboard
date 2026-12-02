@@ -45,13 +45,13 @@ async function main() {
 
   // 2. Master KPIs
   const kpiDone = await prisma.kpi.create({
-    data: { name: "[Cascade Test] KPI Uptime Platform (Done)", department: "TECHDEV", bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
+    data: { name: "[Cascade Test] KPI Uptime Platform (Done)", departmentRel: { connect: { value: "TECHDEV" } }, bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
   });
   const kpiProg = await prisma.kpi.create({
-    data: { name: "[Cascade Test] KPI Query Speed (In Progress)", department: "TECHDEV", bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
+    data: { name: "[Cascade Test] KPI Query Speed (In Progress)", departmentRel: { connect: { value: "TECHDEV" } }, bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
   });
   const kpiOff = await prisma.kpi.create({
-    data: { name: "[Cascade Test] KPI Tech Debt Removals (Off Track)", department: "TECHDEV", bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
+    data: { name: "[Cascade Test] KPI Tech Debt Removals (Off Track)", departmentRel: { connect: { value: "TECHDEV" } }, bscPerspective: "INTERNAL_PROCESS", unit: "%", defaultTarget: 100 },
   });
 
   // 3. Objective & KRs
