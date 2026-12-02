@@ -53,7 +53,7 @@
                 :key="s.id"
                 :value="s.id"
               >
-                {{ s.name }} ({{ formatDateShort(s.startDate) }} - {{ formatDateShort(s.endDate) }}) {{ s.status === "ACTIVE" ? "★ Aktif" : "" }}
+                {{ s.name }} ({{ formatDateShort(s.startDate) }} - {{ formatDateShort(s.endDate) }}) {{ s.status === "ACTIVE" ? "Aktif" : "" }}
               </option>
             </select>
           </div>

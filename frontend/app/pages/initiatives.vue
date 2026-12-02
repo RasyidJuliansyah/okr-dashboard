@@ -263,7 +263,10 @@
                 >
                   {{ ini.keyResult.bscPerspective }}
                 </span>
-                <span class="card-kr-badge" :title="ini.keyResult?.title || 'Tanpa KR'">
+                <span
+                  class="card-kr-badge"
+                  :title="ini.keyResult?.title || 'Tanpa KR'"
+                >
                   {{ ini.keyResult?.title || "Tanpa KR" }}
                 </span>
               </div>
@@ -582,7 +585,10 @@
               @dragstart="canMoveCards ? handleDragStart(ini) : null"
             >
               <div class="card-top-meta">
-                <span class="card-kr-badge" :title="ini.keyResult?.title || 'Tanpa KR'">
+                <span
+                  class="card-kr-badge"
+                  :title="ini.keyResult?.title || 'Tanpa KR'"
+                >
                   {{ ini.keyResult?.title || "Tanpa KR" }}
                 </span>
                 <span
@@ -910,7 +916,10 @@
               @dragstart="canMoveCards ? handleDragStart(ini) : null"
             >
               <div class="card-top-meta">
-                <span class="card-kr-badge" :title="ini.keyResult?.title || 'Tanpa KR'">
+                <span
+                  class="card-kr-badge"
+                  :title="ini.keyResult?.title || 'Tanpa KR'"
+                >
                   {{ ini.keyResult?.title || "Tanpa KR" }}
                 </span>
                 <span class="completed-checkmark-badge">Selesai</span>
@@ -1271,7 +1280,10 @@
               @dragstart="canMoveCards ? handleDragStart(ini) : null"
             >
               <div class="card-top-meta">
-                <span class="card-kr-badge" :title="ini.keyResult?.title || 'Tanpa KR'">
+                <span
+                  class="card-kr-badge"
+                  :title="ini.keyResult?.title || 'Tanpa KR'"
+                >
                   {{ ini.keyResult?.title || "Tanpa KR" }}
                 </span>
                 <span class="dropped-badge">Drop</span>
@@ -1485,13 +1497,14 @@
             />
 
             <label>Parent Key Result (Opsional)</label>
-            <select v-model="initiativeForm.keyResultId" class="form-input">
-              <option value="">-- Tidak terhubung KR --</option>
-              <option v-for="kr in availableKrs" :key="kr.id" :value="kr.id">
-                {{ kr.objective?.title ? `[${kr.objective.title}] ` : ""
-                }}{{ kr.title }}
-              </option>
-            </select>
+            <SearchableSelect
+              v-model="initiativeForm.keyResultId"
+              :options="krFormOptions"
+              placeholder="-- Tidak terhubung KR --"
+              empty-label="-- Tidak terhubung KR --"
+              search-placeholder="Cari Key Result atau Objective..."
+              no-result-label="Key Result tidak ditemukan"
+            />
 
             <label>Tim / Departemen *</label>
             <input
@@ -1604,7 +1617,7 @@
                   >
                     {{ s.name }} ({{ formatDateShort(s.startDate) }} -
                     {{ formatDateShort(s.endDate) }})
-                    {{ s.status === "ACTIVE" ? "★ Berjalan" : "" }}
+                    {{ s.status === "ACTIVE" ? "Berjalan" : "" }}
                   </option>
                 </select>
               </div>
@@ -2526,6 +2539,14 @@ const availableOwners = computed(() => {
   return allUsers.value; // Admin & C-Level without manager filter
 });
 
+// Opsi dropdown "Parent Key Result" di modal buat/edit Inisiatif (dengan pencarian)
+const krFormOptions = computed(() =>
+  availableKrs.value.map((kr: any) => ({
+    value: kr.id,
+    label: `${kr.objective?.title ? `[${kr.objective.title}] ` : ""}${kr.title}`,
+  })),
+);
+
 // Available Key Results based on active Manager or role
 const availableKrs = computed(() => {
   if (managedDepartmentValues.value.length > 0) {
@@ -2690,7 +2711,9 @@ function openCrossDeptModal(target: any) {
   } else if (typeof target === "object") {
     rawId = target.taskId || target.id || "";
   }
-  const cleanId = String(rawId).replace(/^task-/, "").trim();
+  const cleanId = String(rawId)
+    .replace(/^task-/, "")
+    .trim();
   if (!cleanId) return;
 
   activeCrossDeptTaskId.value = cleanId;
