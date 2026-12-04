@@ -145,5 +145,8 @@ async function submit(event: { then: (cb: (r: { valid: boolean }) => void) => un
         <v-btn type="submit" block size="large" color="primary" :loading="submitting">Dapatkan kode</v-btn>
       </v-form>
     </v-card>
+    <p v-if="!result" class="text-caption text-medium-emphasis text-center mt-4">
+      Satu email hanya bisa mengambil satu kode, apa pun paketnya.
+    </p>
   </PageShell>
 </template>
