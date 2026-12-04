@@ -55,9 +55,6 @@ export function createApp({ store, config, rateLimits = true, webDir }: AppOptio
   const claimLimiter = rateLimits
     ? rateLimit({ windowMs: 15 * 60_000, limit: 100, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'RATE_LIMITED', message: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.' } })
     : noLimit
-  const loginLimiter = rateLimits
-    ? rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'RATE_LIMITED', message: 'Terlalu banyak percobaan login. Coba lagi nanti.' } })
-    : noLimit
 
   const requireAdmin: RequestHandler = (req, res, next) => {
     const token = req.cookies?.[COOKIE]
@@ -118,7 +115,8 @@ export function createApp({ store, config, rateLimits = true, webDir }: AppOptio
 
   // ---------- Admin ----------
 
-  api.post('/admin/login', loginLimiter, (req, res) => {
+  // Tidak ada batas percobaan login: keputusan PM (dibatalkan dari requirement PRD).
+  api.post('/admin/login', (req, res) => {
     const parsed = loginSchema.safeParse(req.body)
     const ok =
       parsed.success &&

@@ -150,12 +150,22 @@ describe('admin', () => {
 })
 
 describe('rate limit', () => {
-  it('membatasi percobaan login beruntun', async () => {
+  it('membatasi percobaan klaim beruntun per IP', async () => {
     const limited = createApp({ store, config, rateLimits: true })
     let last = 0
-    for (let i = 0; i < 11; i++) {
-      last = (await request(limited).post('/api/admin/login').send({ username: 'admin', password: 'salah' })).status
+    // Limiter dihitung sebelum validasi, jadi body kosong pun ikut terhitung.
+    for (let i = 0; i < 101; i++) {
+      last = (await request(limited).post('/api/claim').send({})).status
     }
     expect(last).toBe(429)
+  })
+
+  it('login tidak dibatasi', async () => {
+    const limited = createApp({ store, config, rateLimits: true })
+    let last = 0
+    for (let i = 0; i < 12; i++) {
+      last = (await request(limited).post('/api/admin/login').send({ username: 'admin', password: 'salah' })).status
+    }
+    expect(last).toBe(401)
   })
 })
