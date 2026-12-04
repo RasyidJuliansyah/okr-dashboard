@@ -54,7 +54,7 @@ Satu tugas per sesi atau per giliran. Tugas dicentang setelah tes lolos dan suda
 
 - [x] **0.1** Pasang dependency dan ukur kondisi awal (S). Hasil 4 Des 2026: `npm install` OK (0 vulnerability), `npm run typecheck` OK, `npm run build` OK, `npm test` 28 lolos, 3 dilewati (tes MySQL, butuh `TEST_DATABASE_URL`).
 - [ ] **0.2** Rapikan repo dan commit pertama (S). Sudah: `_to_delete/` dan folder `src/components/auth` kosong dihapus; file aplikasi sudah di-stage (56 file). Tertahan: hook `secret-scan.sh` memblokir commit karena nama variabel `ADMIN_PASSWORD` di `tests/integration/api.test.ts` dianggap secret (positif palsu). Belum diputuskan: branch `master` atau `main`. `agent/`, `.agents/`, dan `.claude/` sengaja tidak di-commit.
-- [ ] **0.3** Tes dengan MySQL nyata (M). Tertahan: MySQL lokal berjalan, tetapi `root` meminta kata sandi. Butuh `TEST_DATABASE_URL` untuk database tes khusus. Jalankan `db/migrations/001_init.sql` di MySQL lokal, lalu `TEST_DATABASE_URL=... npm test`. Tambahkan tes klaim bersamaan: misalnya 50 klaim paralel ke paket berstok 10 harus menghasilkan tepat 10 sukses, tanpa kode ganda. PRD menjadikan uji ini syarat lolos fase internal testing.
+- [x] **0.3** Tes dengan MySQL nyata (M). Selesai 4 Des 2026: database `klaim_reward_test`, 32 tes lolos termasuk tes konkurensi (150 klaim bersamaan pada 100 kode, 10 email sama bersamaan). Jalankan `db/migrations/001_init.sql` di MySQL lokal, lalu `TEST_DATABASE_URL=... npm test`. Tambahkan tes klaim bersamaan: misalnya 50 klaim paralel ke paket berstok 10 harus menghasilkan tepat 10 sukses, tanpa kode ganda. PRD menjadikan uji ini syarat lolos fase internal testing.
 
 ### Fase 1. Input kode lewat CSV (PRD: Must)
 
@@ -126,6 +126,7 @@ Email tidak diverifikasi, jadi email palsu bisa menghabiskan stok. Mitigasi saat
 ## Catatan sesi
 
 - 2026-12-04: PRD dan Figma dibaca, kode diaudit, rencana ini disusun. Tes belum bisa dijalankan karena `node_modules` belum terpasang.
+- 2026-12-04: Tugas 0.3 selesai, 32 tes lolos dengan MySQL nyata.
 - 2026-12-04: Fase 3 selesai (3.1 sampai 3.5), diverifikasi dengan screenshot viewport. Batas login admin dihapus atas keputusan PM. Tugas 4.1 dan 4.3 sebagian.
 - 2026-12-04: Tugas 0.1 selesai. Tugas 0.2 tertahan oleh hook secret-scan (lihat di atas). Tugas 0.3 tertahan karena kredensial MySQL. Fase 1 dan 2 belum dimulai, menunggu keputusan 1 dan 3.
 
