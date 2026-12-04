@@ -2,6 +2,7 @@ import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise'
 import type {
   AddCodesResult,
   ClaimInput,
+  CodeEntry,
   ClaimQuery,
   ClaimResult,
   ClaimRow,
@@ -80,27 +81,37 @@ export class MysqlStore implements CodeStore {
   }
 
   async addCodes(packageSlug: string, codes: string[]): Promise<AddCodesResult> {
+    return this.addEntries(codes.map((code) => ({ packageSlug, code })))
+  }
+
+  async addEntries(entries: CodeEntry[]): Promise<AddCodesResult> {
     const duplicates: string[] = []
     let added = 0
-    for (let i = 0; i < codes.length; i += INSERT_CHUNK) {
-      const chunk = codes.slice(i, i + INSERT_CHUNK)
-      const [existing] = await this.pool.query<RowDataPacket[]>(
-        'SELECT code FROM activation_codes WHERE code IN (?)',
-        [chunk]
-      )
-      const taken = new Set(existing.map((r) => String(r.code)))
-      const fresh = chunk.filter((c) => !taken.has(c))
-      duplicates.push(...chunk.filter((c) => taken.has(c)))
+    for (let i = 0; i < entries.length; i += INSERT_CHUNK) {
+      const chunk = entries.slice(i, i + INSERT_CHUNK)
+      const taken = await this.existingCodes(chunk.map((e) => e.code))
+      const fresh = chunk.filter((e) => !taken.has(e.code))
+      duplicates.push(...chunk.filter((e) => taken.has(e.code)).map((e) => e.code))
       if (fresh.length === 0) continue
       const [res] = await this.pool.query<ResultSetHeader>(
         'INSERT IGNORE INTO activation_codes (code, package_slug) VALUES ?',
-        [fresh.map((c) => [c, packageSlug])]
+        [fresh.map((e) => [e.code, e.packageSlug])]
       )
       added += res.affectedRows
       // Baris yang diabaikan INSERT IGNORE (balapan dengan admin lain) dihitung duplikat.
-      if (res.affectedRows < fresh.length) duplicates.push(...fresh.slice(res.affectedRows))
+      if (res.affectedRows < fresh.length) duplicates.push(...fresh.slice(res.affectedRows).map((e) => e.code))
     }
     return { added, duplicates }
+  }
+
+  async existingCodes(codes: string[]): Promise<Set<string>> {
+    const found = new Set<string>()
+    for (let i = 0; i < codes.length; i += INSERT_CHUNK) {
+      const chunk = codes.slice(i, i + INSERT_CHUNK)
+      const [rows] = await this.pool.query<RowDataPacket[]>('SELECT code FROM activation_codes WHERE code IN (?)', [chunk])
+      for (const r of rows) found.add(String(r.code))
+    }
+    return found
   }
 
   async stats(): Promise<PackageStat[]> {

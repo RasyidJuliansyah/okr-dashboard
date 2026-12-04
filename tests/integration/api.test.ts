@@ -169,3 +169,74 @@ describe('rate limit', () => {
     expect(last).toBe(401)
   })
 })
+
+describe('impor CSV', () => {
+  it('menolak pratinjau dan impor tanpa login', async () => {
+    await request(app).post('/api/admin/codes/preview').send({ csv: 'K1' }).expect(401)
+    await request(app).post('/api/admin/codes/import').send({ csv: 'K1' }).expect(401)
+  })
+
+  it('pratinjau menghitung kode baru, ganda, dan tidak valid tanpa menyimpan', async () => {
+    const agent = await loginAgent()
+    const csv = 'paket,kode\nsnbt-sma-12,N1\nsnbt-sma-12,N1\nsnbt-sma-12,A1\nsnbt-12,X1\nsnbp-sma-11,N2\n'
+    const res = await agent.post('/api/admin/codes/preview').send({ csv }).expect(200)
+    expect(res.body.rowsRead).toBe(5)
+    expect(res.body.toAddCount).toBe(2)
+    expect(res.body.duplicateInFileCount).toBe(1)
+    expect(res.body.duplicateInSystemCount).toBe(1)
+    expect(res.body.duplicateCount).toBe(2)
+    expect(res.body.invalidCount).toBe(1)
+    expect(res.body.invalid[0].line).toBe(5)
+
+    const stats = await agent.get('/api/admin/stats').expect(200)
+    expect(stats.body.totals.total).toBe(3)
+  })
+
+  it('impor menyimpan kode dari beberapa paket sekaligus', async () => {
+    const agent = await loginAgent()
+    const res = await agent.post('/api/admin/codes/import').send({ csv: 'paket,kode\nsnbt-sma-12,N1\nsnbp-sma-11,N2\n' }).expect(200)
+    expect(res.body.added).toBe(2)
+
+    const stats = await agent.get('/api/admin/stats').expect(200)
+    const bySlug = Object.fromEntries(stats.body.packages.map((p: { slug: string; total: number }) => [p.slug, p.total]))
+    expect(bySlug['snbt-sma-12']).toBe(3)
+    expect(bySlug['snbp-sma-11']).toBe(1)
+  })
+
+  it('file satu kolom memakai paket yang dipilih di form', async () => {
+    const agent = await loginAgent()
+    await agent.post('/api/admin/codes/import').send({ csv: 'K1\nK2\n', packageSlug: 'tka-sd-6' }).expect(200)
+    const stats = await agent.get('/api/admin/stats').expect(200)
+    const tka = stats.body.packages.find((p: { slug: string }) => p.slug === 'tka-sd-6')
+    expect(tka.total).toBe(2)
+  })
+
+  it('satu kolom tanpa paket ditolak dengan nomor baris', async () => {
+    const agent = await loginAgent()
+    const res = await agent.post('/api/admin/codes/import').send({ csv: 'K1\n' }).expect(400)
+    expect(res.body.error).toBe('VALIDATION')
+    expect(res.body.invalid[0].line).toBe(1)
+  })
+
+  it('paket di field form yang tidak dikenal ditolak', async () => {
+    const agent = await loginAgent()
+    const res = await agent.post('/api/admin/codes/preview').send({ csv: 'K1', packageSlug: 'snbt-12' }).expect(400)
+    expect(res.body.error).toBe('INVALID_PACKAGE')
+    expect(res.body.message).toContain('snbt-sma-12')
+  })
+
+  it('impor yang semuanya tidak valid ditolak dan tidak menyimpan apa pun', async () => {
+    const agent = await loginAgent()
+    const res = await agent.post('/api/admin/codes/import').send({ csv: 'snbt-12,X1\n' }).expect(400)
+    expect(res.body.invalidCount).toBe(1)
+    const stats = await agent.get('/api/admin/stats').expect(200)
+    expect(stats.body.totals.total).toBe(3)
+  })
+
+  it('menolak file lebih dari 5000 baris', async () => {
+    const agent = await loginAgent()
+    const csv = Array.from({ length: 5001 }, (_, i) => `snbt-sma-12,C${i}`).join('\n')
+    const res = await agent.post('/api/admin/codes/preview').send({ csv }).expect(400)
+    expect(res.body.error).toBe('TOO_MANY')
+  })
+})

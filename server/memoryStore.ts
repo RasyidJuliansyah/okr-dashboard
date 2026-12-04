@@ -1,6 +1,7 @@
 import type {
   AddCodesResult,
   ClaimInput,
+  CodeEntry,
   ClaimQuery,
   ClaimResult,
   ClaimRow,
@@ -30,10 +31,14 @@ export class MemoryStore implements CodeStore {
   }
 
   async addCodes(packageSlug: string, codes: string[]): Promise<AddCodesResult> {
+    return this.addEntries(codes.map((code) => ({ packageSlug, code })))
+  }
+
+  async addEntries(entries: CodeEntry[]): Promise<AddCodesResult> {
     const known = new Set(this.rows.map((r) => r.code))
     const duplicates: string[] = []
     let added = 0
-    for (const code of codes) {
+    for (const { packageSlug, code } of entries) {
       if (known.has(code)) {
         duplicates.push(code)
         continue
@@ -43,6 +48,11 @@ export class MemoryStore implements CodeStore {
       added++
     }
     return { added, duplicates }
+  }
+
+  async existingCodes(codes: string[]): Promise<Set<string>> {
+    const known = new Set(this.rows.map((r) => r.code))
+    return new Set(codes.filter((c) => known.has(c)))
   }
 
   async stats(): Promise<PackageStat[]> {

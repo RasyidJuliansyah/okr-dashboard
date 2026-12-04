@@ -8,6 +8,7 @@ import helmet from 'helmet'
 import jwt from 'jsonwebtoken'
 import type { AppConfig } from './config'
 import { formatWib, toCsv } from './csv'
+import { MAX_IMPORT_ROWS, parseImport, type ParsedImport } from './csvImport'
 import {
   GRADES,
   PACKAGES,
@@ -23,6 +24,7 @@ import {
   claimSchema,
   claimsQuerySchema,
   fieldErrors,
+  importSchema,
   loginSchema,
   parseCodes
 } from './validation'
@@ -193,6 +195,76 @@ export function createApp({ store, config, rateLimits = true, webDir }: AppOptio
       repeatedInInput,
       invalidCount: invalid.length,
       invalid: invalid.slice(0, 50)
+    })
+  })
+
+  // Impor CSV: pratinjau dan simpan memakai pembacaan yang sama, supaya hasilnya cocok.
+  const readImport = (req: Request, res: Response): ParsedImport | null => {
+    const parsed = importSchema.safeParse(req.body)
+    if (!parsed.success) {
+      res.status(400).json({ error: 'VALIDATION', message: 'Input tidak valid.', fields: fieldErrors(parsed.error) })
+      return null
+    }
+    const packageSlug = parsed.data.packageSlug || null
+    if (packageSlug && !packageBySlug(packageSlug)) {
+      res.status(400).json({
+        error: 'INVALID_PACKAGE',
+        message: `Paket tidak dikenal. Slug yang berlaku: ${PACKAGES.map((p) => p.slug).join(', ')}.`
+      })
+      return null
+    }
+    const result = parseImport(parsed.data.csv, packageSlug)
+    if (result.rowsRead > MAX_IMPORT_ROWS) {
+      res.status(400).json({ error: 'TOO_MANY', message: `Maksimal ${MAX_IMPORT_ROWS} baris sekali unggah. Bagi file menjadi beberapa bagian.` })
+      return null
+    }
+    if (result.rowsRead === 0) {
+      res.status(400).json({ error: 'VALIDATION', message: 'File tidak berisi baris kode.' })
+      return null
+    }
+    return result
+  }
+
+  const importSummary = (r: ParsedImport) => ({
+    rowsRead: r.rowsRead,
+    duplicateInFileCount: r.duplicateInFile,
+    invalidCount: r.invalid.length,
+    invalid: r.invalid.slice(0, 200)
+  })
+
+  api.post('/admin/codes/preview', requireAdmin, async (req, res) => {
+    const parsed = readImport(req, res)
+    if (!parsed) return
+    const existing = await store.existingCodes(parsed.entries.map((e) => e.code))
+    const toAdd = parsed.entries.filter((e) => !existing.has(e.code))
+    const perPackage = PACKAGES.map((p) => ({
+      slug: p.slug,
+      label: packageLabel(p),
+      toAdd: toAdd.filter((e) => e.packageSlug === p.slug).length
+    })).filter((p) => p.toAdd > 0)
+    res.json({
+      ...importSummary(parsed),
+      toAddCount: toAdd.length,
+      duplicateInSystemCount: existing.size,
+      duplicateCount: parsed.duplicateInFile + existing.size,
+      perPackage
+    })
+  })
+
+  api.post('/admin/codes/import', requireAdmin, async (req, res) => {
+    const parsed = readImport(req, res)
+    if (!parsed) return
+    if (parsed.entries.length === 0) {
+      res.status(400).json({ error: 'VALIDATION', message: 'Tidak ada kode yang valid untuk disimpan.', ...importSummary(parsed) })
+      return
+    }
+    const result = await store.addEntries(parsed.entries.map(({ packageSlug, code }) => ({ packageSlug, code })))
+    res.json({
+      ...importSummary(parsed),
+      added: result.added,
+      duplicateInSystemCount: result.duplicates.length,
+      duplicateCount: parsed.duplicateInFile + result.duplicates.length,
+      duplicates: result.duplicates.slice(0, 50)
     })
   })
 

@@ -63,4 +63,19 @@ describe.skipIf(!url)('MysqlStore (database nyata)', () => {
     const stats = await store.stats()
     expect(stats.find((s) => s.packageSlug === 'snbt-sma-12')).toMatchObject({ total: 3, used: 0, remaining: 3 })
   })
+
+  it('addEntries menyimpan kode dari beberapa paket dan existingCodes menemukan yang sudah ada', async () => {
+    await reset(2)
+    const r = await store.addEntries([
+      { packageSlug: 'snbp-sma-11', code: 'MP1' },
+      { packageSlug: 'tka-sd-6', code: 'MP2' },
+      { packageSlug: 'tka-sd-6', code: 'K0' }
+    ])
+    expect(r).toEqual({ added: 2, duplicates: ['K0'] })
+    const found = await store.existingCodes(['MP1', 'K1', 'TIDAK-ADA'])
+    expect([...found].sort()).toEqual(['K1', 'MP1'])
+    const stats = await store.stats()
+    expect(stats.find((s) => s.packageSlug === 'snbp-sma-11')).toMatchObject({ total: 1 })
+    expect(stats.find((s) => s.packageSlug === 'tka-sd-6')).toMatchObject({ total: 1 })
+  })
 })

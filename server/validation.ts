@@ -26,6 +26,14 @@ export const addCodesSchema = z.object({
   codes: z.string().min(1, 'Tempel minimal satu kode').max(500_000, 'Terlalu banyak teks')
 })
 
+export const MAX_IMPORT_TEXT = 1_000_000
+
+/** Body impor CSV. packageSlug hanya dipakai untuk file satu kolom. */
+export const importSchema = z.object({
+  csv: z.string().min(1, 'Pilih file atau tempel isinya').max(MAX_IMPORT_TEXT, 'File terlalu besar'),
+  packageSlug: z.string().optional()
+})
+
 export const claimsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),

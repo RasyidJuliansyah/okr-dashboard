@@ -45,9 +45,18 @@ export interface AddCodesResult {
  * - satu kode hanya boleh dipasang ke satu email
  * - dua klaim bersamaan tidak boleh mendapat kode yang sama
  */
+export interface CodeEntry {
+  packageSlug: string
+  code: string
+}
+
 export interface CodeStore {
   claim(input: ClaimInput): Promise<ClaimResult>
   addCodes(packageSlug: string, codes: string[]): Promise<AddCodesResult>
+  /** Simpan kode dari beberapa paket sekaligus. Kode yang sudah ada dilewati. */
+  addEntries(entries: CodeEntry[]): Promise<AddCodesResult>
+  /** Kode mana saja dari daftar yang sudah ada di sistem (di paket mana pun). */
+  existingCodes(codes: string[]): Promise<Set<string>>
   stats(): Promise<PackageStat[]>
   listClaims(query: ClaimQuery): Promise<{ rows: ClaimRow[]; total: number }>
 }
