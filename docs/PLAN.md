@@ -56,13 +56,13 @@ Satu tugas per sesi atau per giliran. Tugas dicentang setelah tes lolos dan suda
 - [ ] **0.2** Rapikan repo dan commit pertama (S). Sudah: `_to_delete/` dan folder `src/components/auth` kosong dihapus; file aplikasi sudah di-stage (56 file). Tertahan: hook `secret-scan.sh` memblokir commit karena nama variabel `ADMIN_PASSWORD` di `tests/integration/api.test.ts` dianggap secret (positif palsu). Belum diputuskan: branch `master` atau `main`. `agent/`, `.agents/`, dan `.claude/` sengaja tidak di-commit.
 - [x] **0.3** Tes dengan MySQL nyata (M). Selesai 4 Des 2026: database `klaim_reward_test`, 32 tes lolos termasuk tes konkurensi (150 klaim bersamaan pada 100 kode, 10 email sama bersamaan). Jalankan `db/migrations/001_init.sql` di MySQL lokal, lalu `TEST_DATABASE_URL=... npm test`. Tambahkan tes klaim bersamaan: misalnya 50 klaim paralel ke paket berstok 10 harus menghasilkan tepat 10 sukses, tanpa kode ganda. PRD menjadikan uji ini syarat lolos fase internal testing.
 
-### Fase 1. Input kode lewat CSV (PRD: Must)
+### Fase 1. Input kode lewat CSV (PRD: Must). Selesai 4 Des 2026.
 
 Perubahan backend terbesar, jadi dikerjakan sebelum perombakan tampilan.
 
-- [ ] **1.1** Parser CSV di server (M). Modul baru, misalnya `server/csvImport.ts`. Membaca format satu kolom (kode, paket diambil dari pilihan form) dan dua kolom (`paket,kode`), header opsional, BOM UTF-8 diabaikan. Setiap baris bermasalah dicatat dengan nomornya: kosong, lebih dari 64 karakter, karakter kontrol, paket tidak dikenal. Batas 5.000 kode per unggah. Selesai kalau ada tes unit untuk setiap jenis baris bermasalah.
-- [ ] **1.2** Endpoint pratinjau dan simpan (M). `POST /api/admin/codes/preview` tidak menyimpan apa pun dan mengembalikan jumlah baris terbaca, akan disimpan, ganda (di dalam file maupun di database, termasuk paket lain), dan tidak valid, beserta daftar baris bermasalah. `CodeStore` butuh method baru untuk mengecek kode yang sudah ada (di `MysqlStore` dan `MemoryStore`). Endpoint simpan menerima kode untuk beberapa paket sekaligus dalam satu transaksi. Selesai kalau ada tes integrasi untuk pratinjau dan simpan, termasuk kasus kode yang sudah ada di paket lain.
-- [ ] **1.3** UI unggah CSV (M). Area seret-lepas `.csv`, info nama dan ukuran file dengan tombol Ganti, textarea tempel, tombol "Periksa file" dan "Simpan N kode", serta panel "Pratinjau sebelum disimpan" sesuai Figma. Selesai kalau alur unggah, periksa, dan simpan berjalan di browser dengan file contoh 100 baris.
+- [x] **1.1** Parser CSV di server (M). Selesai: `server/csvImport.ts`, 14 tes unit. Modul baru, misalnya `server/csvImport.ts`. Membaca format satu kolom (kode, paket diambil dari pilihan form) dan dua kolom (`paket,kode`), header opsional, BOM UTF-8 diabaikan. Setiap baris bermasalah dicatat dengan nomornya: kosong, lebih dari 64 karakter, karakter kontrol, paket tidak dikenal. Batas 5.000 kode per unggah. Selesai kalau ada tes unit untuk setiap jenis baris bermasalah.
+- [x] **1.2** Endpoint pratinjau dan simpan (M). Selesai: `/api/admin/codes/preview` dan `/import`, tes integrasi dan MySQL. `POST /api/admin/codes/preview` tidak menyimpan apa pun dan mengembalikan jumlah baris terbaca, akan disimpan, ganda (di dalam file maupun di database, termasuk paket lain), dan tidak valid, beserta daftar baris bermasalah. `CodeStore` butuh method baru untuk mengecek kode yang sudah ada (di `MysqlStore` dan `MemoryStore`). Endpoint simpan menerima kode untuk beberapa paket sekaligus dalam satu transaksi. Selesai kalau ada tes integrasi untuk pratinjau dan simpan, termasuk kasus kode yang sudah ada di paket lain.
+- [x] **1.3** UI unggah CSV (M). Selesai, dengan deviasi: unggah memakai input file Vuetify, belum area seret-lepas khusus. Area seret-lepas `.csv`, info nama dan ukuran file dengan tombol Ganti, textarea tempel, tombol "Periksa file" dan "Simpan N kode", serta panel "Pratinjau sebelum disimpan" sesuai Figma. Selesai kalau alur unggah, periksa, dan simpan berjalan di browser dengan file contoh 100 baris.
 
 ### Fase 2. Tema dan token
 
@@ -100,7 +100,7 @@ Figma untuk layar siswa dibuat dalam versi mobile 390 px, sedangkan PRD menunda 
 ## Keputusan yang dibutuhkan dari PM
 
 0. **Batas login admin.** DIPUTUSKAN: dihapus. Ini membatalkan requirement PRD "Percobaan login dibatasi per alamat IP", jadi PRD perlu diperbarui.
-1. **Slug paket di CSV.** Contoh di Figma memakai `snbt-12`, sedangkan slug di `server/packages.ts` adalah `snbt-sma-12`. Usulan: wajib slug resmi, dan pesan galat menyebut daftar slug yang valid. Alternatifnya menerima alias pendek.
+1. **Slug paket di CSV.** DIAMBIL SEMENTARA: hanya slug resmi (`snbt-sma-12`), sesuai usulan di bawah. Contoh di Figma (`snbt-12`) perlu diubah. Menunggu konfirmasi PM. Contoh di Figma memakai `snbt-12`, sedangkan slug di `server/packages.ts` adalah `snbt-sma-12`. Usulan: wajib slug resmi, dan pesan galat menyebut daftar slug yang valid. Alternatifnya menerima alias pendek.
 2. **Penyedia captcha.** Pilihan umum: Cloudflare Turnstile, Google reCAPTCHA, atau hCaptcha. Harga dan syarat pakainya perlu dicek ke situs resmi masing-masing karena bisa berubah.
 3. **Sumber warna.** Apakah warna di Figma sudah sama dengan `skolla-design-tokens`? Kalau belum, mana yang dipakai?
 4. **Definisi "Paket Perlu Perhatian" dan "Hampir habis".** Kode sekarang memakai sisa 10 atau kurang untuk "Hampir habis". Figma menghitung 2 paket perlu perhatian (satu habis, satu sisa 9), jadi tampaknya habis ditambah hampir habis.
@@ -126,6 +126,7 @@ Email tidak diverifikasi, jadi email palsu bisa menghabiskan stok. Mitigasi saat
 ## Catatan sesi
 
 - 2026-12-04: PRD dan Figma dibaca, kode diaudit, rencana ini disusun. Tes belum bisa dijalankan karena `node_modules` belum terpasang.
+- 2026-12-04: Fase 1 selesai (1.1 sampai 1.3). Slug paket diambil sementara: hanya slug resmi. Proxy Vite dibuat mengikuti PORT di .env.
 - 2026-12-04: Tugas 0.3 selesai, 32 tes lolos dengan MySQL nyata.
 - 2026-12-04: Fase 3 selesai (3.1 sampai 3.5), diverifikasi dengan screenshot viewport. Batas login admin dihapus atas keputusan PM. Tugas 4.1 dan 4.3 sebagian.
 - 2026-12-04: Tugas 0.1 selesai. Tugas 0.2 tertahan oleh hook secret-scan (lihat di atas). Tugas 0.3 tertahan karena kredensial MySQL. Fase 1 dan 2 belum dimulai, menunggu keputusan 1 dan 3.
