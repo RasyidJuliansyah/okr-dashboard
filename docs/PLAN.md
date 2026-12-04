@@ -20,7 +20,7 @@ Status ini hasil membaca kode, belum diverifikasi dengan tes. `node_modules` bel
 - [x] Klaim atomik di `MysqlStore.claim`, satu email satu kode, kode tampil sekali
 - [x] Login admin satu akun dari `.env`, JWT 12 jam di cookie httpOnly
 - [x] Admin: ringkasan stok, tempel kode untuk satu paket, daftar klaim dengan cari, filter, dan unduh CSV
-- [x] Rate limit klaim (100 per 15 menit per IP) dan login (10 per 15 menit per IP)
+- [x] Rate limit klaim (100 per 15 menit per IP). Batas login dihapus atas keputusan PM (lihat Keputusan)
 - [x] Tes unit dan integrasi untuk `MemoryStore` dan API
 
 ### Celah terhadap PRD dan Figma
@@ -72,19 +72,19 @@ Dikerjakan sebelum perombakan layar supaya styling tidak dikerjakan dua kali.
 
 ### Fase 3. Layar admin sesuai Figma
 
-- [ ] **3.1** Layout admin (M). Komponen layout dengan sidebar dan top bar, dipecah menjadi rute `/admin` (Ringkasan), `/admin/input-kode`, dan `/admin/klaim`. Guard login di `src/router.ts` berlaku untuk ketiganya, tombol Keluar pindah ke sidebar.
-- [ ] **3.2** Ringkasan (M). Empat kartu KPI, banner untuk paket yang habis dengan tautan ke Input Kode, chip status per paket, dan donut Terpakai vs Sisa.
-- [ ] **3.3** Input Kode, mode tempel (S). Panel "Aturan input", tombol Batal, dan tautan ke mode CSV dari Fase 1.
-- [ ] **3.4** Daftar Klaim (S). Judul dengan jumlah klaim, tombol "Unduh CSV" bergaris tepi, chip paket, paginasi sesuai Figma.
-- [ ] **3.5** Login admin (S). Kartu di tengah, wordmark, label "Kata sandi", catatan sesi 12 jam.
+- [x] **3.1** Layout admin (M). Komponen layout dengan sidebar dan top bar, dipecah menjadi rute `/admin` (Ringkasan), `/admin/input-kode`, dan `/admin/klaim`. Guard login di `src/router.ts` berlaku untuk ketiganya, tombol Keluar pindah ke sidebar.
+- [x] **3.2** Ringkasan (M). Empat kartu KPI, banner untuk paket yang habis dengan tautan ke Input Kode, chip status per paket, dan donut Terpakai vs Sisa.
+- [x] **3.3** Input Kode, mode tempel (S). Panel "Aturan input", tombol Batal, dan tautan ke mode CSV dari Fase 1.
+- [x] **3.4** Daftar Klaim (S). Judul dengan jumlah klaim, tombol "Unduh CSV" bergaris tepi, chip paket, paginasi sesuai Figma.
+- [x] **3.5** Login admin (S). Kartu di tengah, wordmark, label "Kata sandi", catatan sesi 12 jam.
 
 ### Fase 4. Layar siswa sesuai Figma
 
 Figma untuk layar siswa dibuat dalam versi mobile 390 px, sedangkan PRD menunda penyesuaian mobile-first ke rilis berikutnya. Usulan: pakai susunan Figma sebagai kolom tunggal selebar kira-kira 480 px di tengah layar, sehingga tampilannya wajar di laptop dan ponsel sekaligus.
 
-- [ ] **4.1** Form klaim (S). Header wordmark, label di atas field dengan tanda wajib, catatan kaki.
-- [ ] **4.2** Pesan email sudah klaim (S). Server mengirim `fields.email` pada respons `ALREADY_CLAIMED` agar pesan tampil di bawah field email. Tambahkan tes integrasi untuk bentuk respons ini.
-- [ ] **4.3** Kartu kode tampil (S). Ikon sukses, chip paket, kotak kode, tombol Salin bergaris tepi, peringatan kuning. Opsional: peringatan `beforeunload` kalau siswa menutup tab sebelum menyalin (lihat keputusan nomor 9).
+- [~] **4.1** Form klaim (S). Sebagian: catatan kaki sudah. Label di atas kolom belum (masih label melayang Vuetify). Header wordmark, label di atas field dengan tanda wajib, catatan kaki.
+- [x] **4.2** Pesan email sudah klaim (S). Server mengirim `fields.email` pada respons `ALREADY_CLAIMED` agar pesan tampil di bawah field email. Tambahkan tes integrasi untuk bentuk respons ini.
+- [~] **4.3** Kartu kode tampil (S). Gaya sudah sesuai Figma. Peringatan sebelum menutup tab (keputusan 9) belum. Ikon sukses, chip paket, kotak kode, tombol Salin bergaris tepi, peringatan kuning. Opsional: peringatan `beforeunload` kalau siswa menutup tab sebelum menyalin (lihat keputusan nomor 9).
 
 ### Fase 5. Captcha (PRD: Must)
 
@@ -99,6 +99,7 @@ Figma untuk layar siswa dibuat dalam versi mobile 390 px, sedangkan PRD menunda 
 
 ## Keputusan yang dibutuhkan dari PM
 
+0. **Batas login admin.** DIPUTUSKAN: dihapus. Ini membatalkan requirement PRD "Percobaan login dibatasi per alamat IP", jadi PRD perlu diperbarui.
 1. **Slug paket di CSV.** Contoh di Figma memakai `snbt-12`, sedangkan slug di `server/packages.ts` adalah `snbt-sma-12`. Usulan: wajib slug resmi, dan pesan galat menyebut daftar slug yang valid. Alternatifnya menerima alias pendek.
 2. **Penyedia captcha.** Pilihan umum: Cloudflare Turnstile, Google reCAPTCHA, atau hCaptcha. Harga dan syarat pakainya perlu dicek ke situs resmi masing-masing karena bisa berubah.
 3. **Sumber warna.** Apakah warna di Figma sudah sama dengan `skolla-design-tokens`? Kalau belum, mana yang dipakai?
@@ -125,6 +126,7 @@ Email tidak diverifikasi, jadi email palsu bisa menghabiskan stok. Mitigasi saat
 ## Catatan sesi
 
 - 2026-12-04: PRD dan Figma dibaca, kode diaudit, rencana ini disusun. Tes belum bisa dijalankan karena `node_modules` belum terpasang.
+- 2026-12-04: Fase 3 selesai (3.1 sampai 3.5), diverifikasi dengan screenshot viewport. Batas login admin dihapus atas keputusan PM. Tugas 4.1 dan 4.3 sebagian.
 - 2026-12-04: Tugas 0.1 selesai. Tugas 0.2 tertahan oleh hook secret-scan (lihat di atas). Tugas 0.3 tertahan karena kredensial MySQL. Fase 1 dan 2 belum dimulai, menunggu keputusan 1 dan 3.
 
 ## Mulai dari mana di sesi berikutnya
