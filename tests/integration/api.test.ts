@@ -65,6 +65,8 @@ describe('POST /api/claim', () => {
     const again = await request(app).post('/api/claim').send(claimBody({ email: '  BUDI@mail.com ' })).expect(409)
     expect(again.body.error).toBe('ALREADY_CLAIMED')
     expect(again.body.code).toBeUndefined()
+    // Pesan ditaruh di field email supaya UI menampilkannya di bawah kolom email.
+    expect(again.body.fields.email).toContain('sudah pernah mengambil kode')
     await request(app).post('/api/claim').send(claimBody({ packageSlug: 'snbp-sma-12' })).expect(409)
   })
 

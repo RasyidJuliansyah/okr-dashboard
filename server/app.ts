@@ -109,7 +109,8 @@ export function createApp({ store, config, rateLimits = true, webDir }: AppOptio
     if (result.status === 'ok') {
       res.json({ code: result.code, packageLabel: packageLabel(pkg) })
     } else if (result.status === 'already_claimed') {
-      res.status(409).json({ error: 'ALREADY_CLAIMED', message: 'Email ini sudah pernah mengambil kode. Satu email hanya bisa mengambil satu kode.' })
+      const message = 'Email ini sudah pernah mengambil kode. Satu email hanya bisa mengambil satu kode.'
+      res.status(409).json({ error: 'ALREADY_CLAIMED', message, fields: { email: message } })
     } else {
       res.status(409).json({ error: 'OUT_OF_STOCK', message: 'Kode untuk paket ini sudah habis. Silakan pilih paket lain atau hubungi tim Skolla.' })
     }

@@ -60,7 +60,8 @@ async function submit(event: { then: (cb: (r: { valid: boolean }) => void) => un
     form.email = ''
   } catch (e) {
     if (e instanceof ApiError) {
-      formError.value = e.message
+      // Kalau pesan sudah tampil di bawah field (misalnya email sudah klaim), jangan diulang sebagai alert.
+      formError.value = Object.keys(e.fields).length ? '' : e.message
       fieldErrors.value = e.fields
       if (e.code === 'OUT_OF_STOCK') loadOptions()
     } else {
