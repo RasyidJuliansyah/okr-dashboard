@@ -52,9 +52,9 @@ Satu tugas per sesi atau per giliran. Tugas dicentang setelah tes lolos dan suda
 
 ### Fase 0. Fondasi (kerjakan lebih dulu)
 
-- [ ] **0.1** Pasang dependency dan ukur kondisi awal (S). Selesai kalau `npm install`, `npm run typecheck`, dan `npm test` sudah dijalankan dan hasilnya dicatat di bagian Catatan sesi, termasuk tes yang gagal dari awal.
-- [ ] **0.2** Rapikan repo dan commit pertama (S). Hapus sisa scaffold di atas, tentukan branch (`main` atau `master`), lalu commit. Selesai kalau `git status` bersih dan `.env` tidak ikut ter-commit.
-- [ ] **0.3** Tes dengan MySQL nyata (M). Jalankan `db/migrations/001_init.sql` di MySQL lokal, lalu `TEST_DATABASE_URL=... npm test`. Tambahkan tes klaim bersamaan: misalnya 50 klaim paralel ke paket berstok 10 harus menghasilkan tepat 10 sukses, tanpa kode ganda. PRD menjadikan uji ini syarat lolos fase internal testing.
+- [x] **0.1** Pasang dependency dan ukur kondisi awal (S). Hasil 4 Des 2026: `npm install` OK (0 vulnerability), `npm run typecheck` OK, `npm run build` OK, `npm test` 28 lolos, 3 dilewati (tes MySQL, butuh `TEST_DATABASE_URL`).
+- [ ] **0.2** Rapikan repo dan commit pertama (S). Sudah: `_to_delete/` dan folder `src/components/auth` kosong dihapus; file aplikasi sudah di-stage (56 file). Tertahan: hook `secret-scan.sh` memblokir commit karena nama variabel `ADMIN_PASSWORD` di `tests/integration/api.test.ts` dianggap secret (positif palsu). Belum diputuskan: branch `master` atau `main`. `agent/`, `.agents/`, dan `.claude/` sengaja tidak di-commit.
+- [ ] **0.3** Tes dengan MySQL nyata (M). Tertahan: MySQL lokal berjalan, tetapi `root` meminta kata sandi. Butuh `TEST_DATABASE_URL` untuk database tes khusus. Jalankan `db/migrations/001_init.sql` di MySQL lokal, lalu `TEST_DATABASE_URL=... npm test`. Tambahkan tes klaim bersamaan: misalnya 50 klaim paralel ke paket berstok 10 harus menghasilkan tepat 10 sukses, tanpa kode ganda. PRD menjadikan uji ini syarat lolos fase internal testing.
 
 ### Fase 1. Input kode lewat CSV (PRD: Must)
 
@@ -125,7 +125,10 @@ Email tidak diverifikasi, jadi email palsu bisa menghabiskan stok. Mitigasi saat
 ## Catatan sesi
 
 - 2026-12-04: PRD dan Figma dibaca, kode diaudit, rencana ini disusun. Tes belum bisa dijalankan karena `node_modules` belum terpasang.
+- 2026-12-04: Tugas 0.1 selesai. Tugas 0.2 tertahan oleh hook secret-scan (lihat di atas). Tugas 0.3 tertahan karena kredensial MySQL. Fase 1 dan 2 belum dimulai, menunggu keputusan 1 dan 3.
 
 ## Mulai dari mana di sesi berikutnya
 
-Tugas 0.1, lalu 0.2. Fase 1 bisa langsung dimulai setelah keputusan nomor 1 dijawab.
+1. Putuskan hook `secret-scan.sh` (ubah pola atau izinkan nama variabel), lalu commit tugas 0.2.
+2. Sediakan `TEST_DATABASE_URL` untuk tugas 0.3.
+3. Setelah keputusan 1 (slug CSV) dan 3 (warna) dijawab, lanjut Fase 1 dan 2.
