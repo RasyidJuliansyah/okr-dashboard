@@ -76,3 +76,29 @@ export interface ClaimsFilter {
   package?: string
   q?: string
 }
+
+export interface ImportProblem {
+  line: number
+  reason: string
+}
+
+export interface ImportPreview {
+  rowsRead: number
+  toAddCount: number
+  duplicateCount: number
+  duplicateInFileCount: number
+  duplicateInSystemCount: number
+  invalidCount: number
+  invalid: ImportProblem[]
+  perPackage: { slug: string; label: string; toAdd: number }[]
+}
+
+export interface ImportResult {
+  rowsRead: number
+  added: number
+  duplicateCount: number
+  duplicateInFileCount: number
+  duplicateInSystemCount: number
+  invalidCount: number
+  invalid: ImportProblem[]
+}

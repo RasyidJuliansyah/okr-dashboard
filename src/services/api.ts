@@ -5,6 +5,8 @@ import type {
   ClaimsFilter,
   ClaimsResponse,
   GradeOption,
+  ImportPreview,
+  ImportResult,
   StatsResponse
 } from '@/types'
 
@@ -61,6 +63,10 @@ export const api = {
   adminStats: () => request<StatsResponse>('GET', '/api/admin/stats'),
   adminAddCodes: (packageSlug: string, codes: string) =>
     request<AddCodesResponse>('POST', '/api/admin/codes', { packageSlug, codes }),
+  adminPreviewImport: (csv: string, packageSlug: string | null) =>
+    request<ImportPreview>('POST', '/api/admin/codes/preview', { csv, packageSlug: packageSlug ?? undefined }),
+  adminImport: (csv: string, packageSlug: string | null) =>
+    request<ImportResult>('POST', '/api/admin/codes/import', { csv, packageSlug: packageSlug ?? undefined }),
   adminClaims: (f: ClaimsFilter) =>
     request<ClaimsResponse>('GET', `/api/admin/claims${qs({ page: f.page, pageSize: f.pageSize, package: f.package, q: f.q })}`),
   adminClaimsCsvUrl: (f: Pick<ClaimsFilter, 'package' | 'q'>) =>
