@@ -82,7 +82,7 @@ Dikerjakan sebelum perombakan layar supaya styling tidak dikerjakan dua kali.
 
 Figma untuk layar siswa dibuat dalam versi mobile 390 px, sedangkan PRD menunda penyesuaian mobile-first ke rilis berikutnya. Usulan: pakai susunan Figma sebagai kolom tunggal selebar kira-kira 480 px di tengah layar, sehingga tampilannya wajar di laptop dan ponsel sekaligus.
 
-- [~] **4.1** Form klaim (S). Sebagian: catatan kaki sudah. Label di atas kolom belum (masih label melayang Vuetify). Header wordmark, label di atas field dengan tanda wajib, catatan kaki.
+- [x] **4.1** Form klaim (S). Label di atas kolom dan catatan kaki sudah sesuai Figma. Header dari PageShell sudah ada. Header wordmark, label di atas field dengan tanda wajib, catatan kaki.
 - [x] **4.2** Pesan email sudah klaim (S). Server mengirim `fields.email` pada respons `ALREADY_CLAIMED` agar pesan tampil di bawah field email. Tambahkan tes integrasi untuk bentuk respons ini.
 - [~] **4.3** Kartu kode tampil (S). Gaya sudah sesuai Figma. Peringatan sebelum menutup tab (keputusan 9) belum. Ikon sukses, chip paket, kotak kode, tombol Salin bergaris tepi, peringatan kuning. Opsional: peringatan `beforeunload` kalau siswa menutup tab sebelum menyalin (lihat keputusan nomor 9).
 
