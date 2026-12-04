@@ -93,16 +93,18 @@ async function submit(event: { then: (cb: (r: { valid: boolean }) => void) => un
       </v-alert>
 
       <v-form v-else @submit.prevent="submit" validate-on="submit lazy">
+        <label class="field-label">Nama lengkap <span class="field-label__req">*</span></label>
         <v-text-field
           v-model="form.name"
-          label="Nama lengkap"
+          aria-label="Nama lengkap"
           autocomplete="name"
           :rules="[validateName]"
           :error-messages="fieldErrors.name"
         />
+        <label class="field-label">Email <span class="field-label__req">*</span></label>
         <v-text-field
           v-model="form.email"
-          label="Email"
+          aria-label="Email"
           type="email"
           autocomplete="email"
           inputmode="email"
@@ -112,22 +114,24 @@ async function submit(event: { then: (cb: (r: { valid: boolean }) => void) => un
           :rules="[validateEmail]"
           :error-messages="fieldErrors.email"
         />
+        <label class="field-label">Kelas <span class="field-label__req">*</span></label>
         <v-select
           v-model="form.grade"
           :items="grades"
           item-title="label"
           item-value="grade"
-          label="Kelas"
+          aria-label="Kelas"
           :rules="[required('Kelas')]"
           :error-messages="fieldErrors.grade"
         />
+        <label class="field-label">Reward yang dipilih <span class="field-label__req">*</span></label>
         <v-select
           v-model="form.packageSlug"
           :items="packages"
           item-title="label"
           item-value="slug"
           :item-props="(p: { soldOut: boolean }) => ({ disabled: p.soldOut, subtitle: p.soldOut ? 'Kode habis' : undefined })"
-          label="Reward yang dipilih"
+          aria-label="Reward yang dipilih"
           :disabled="!form.grade"
           :rules="[required('Reward')]"
           :error-messages="fieldErrors.packageSlug"
@@ -150,3 +154,16 @@ async function submit(event: { then: (cb: (r: { valid: boolean }) => void) => un
     </p>
   </PageShell>
 </template>
+
+<style scoped>
+.field-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: rgba(0, 0, 0, 0.8);
+  margin: 4px 0 6px;
+}
+.field-label__req {
+  color: rgb(var(--v-theme-error));
+}
+</style>
