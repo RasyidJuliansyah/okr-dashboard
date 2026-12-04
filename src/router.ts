@@ -8,14 +8,19 @@ export const router = createRouter({
     { path: '/admin/login', name: 'admin-login', component: () => import('@/views/AdminLoginView.vue') },
     {
       path: '/admin',
-      name: 'admin',
-      component: () => import('@/views/AdminView.vue'),
-      meta: { requiresAdmin: true }
+      component: () => import('@/components/admin/AdminLayout.vue'),
+      meta: { requiresAdmin: true },
+      children: [
+        { path: '', name: 'admin', component: () => import('@/views/AdminStatsView.vue') },
+        { path: 'input-kode', name: 'admin-input', component: () => import('@/views/AdminAddCodesView.vue') },
+        { path: 'klaim', name: 'admin-claims', component: () => import('@/views/AdminClaimsView.vue') }
+      ]
     },
     { path: '/:pathMatch(.*)*', redirect: '/' }
   ]
 })
 
+// meta.requiresAdmin diwarisi oleh rute anak, jadi semua halaman admin dijaga di sini.
 router.beforeEach(async (to) => {
   if (!to.meta.requiresAdmin) return true
   try {

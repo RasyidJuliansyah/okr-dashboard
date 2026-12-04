@@ -55,13 +55,13 @@ const csvUrl = () => api.adminClaimsCsvUrl({ package: pkg.value ?? undefined, q:
 
 <template>
   <div>
-    <v-row dense>
+    <v-row density="compact">
       <v-col cols="12" sm="6"><v-text-field v-model="search" label="Cari nama, email, atau kode" clearable hide-details /></v-col>
       <v-col cols="12" sm="4">
         <v-select v-model="pkg" :items="props.packages" item-title="label" item-value="slug" label="Semua paket" clearable hide-details />
       </v-col>
       <v-col cols="12" sm="2" class="d-flex align-center">
-        <v-btn block variant="tonal" :prepend-icon="mdiDownload" :href="csvUrl()" download>CSV</v-btn>
+        <v-btn block variant="outlined" color="primary" :prepend-icon="mdiDownload" :href="csvUrl()" download>Unduh CSV</v-btn>
       </v-col>
     </v-row>
     <v-alert v-if="error" type="error" variant="tonal" class="mt-3">{{ error }}</v-alert>
@@ -78,8 +78,11 @@ const csvUrl = () => api.adminClaimsCsvUrl({ package: pkg.value ?? undefined, q:
       class="mt-3"
       mobile-breakpoint="md"
     >
-      <template #item.claimedAt="{ item }">{{ formatWib(item.claimedAt) }}</template>
-      <template #item.code="{ item }"><code>{{ item.code }}</code></template>
+      <template #item.claimedAt="{ item }"><span class="text-no-wrap">{{ formatWib(item.claimedAt) }}</span></template>
+      <template #item.packageLabel="{ item }">
+        <v-chip size="x-small" color="secondary" variant="tonal" class="font-weight-medium">{{ item.packageLabel }}</v-chip>
+      </template>
+      <template #item.code="{ item }"><code class="text-no-wrap">{{ item.code }}</code></template>
     </v-data-table-server>
   </div>
 </template>
